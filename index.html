@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiteTalk 产品介绍 — 施工语音日志 × 排程引擎</title>
+<meta name="description" content="SiteTalk 语音工牌：工人一键说话，语音变成结构化施工日志，直通排程引擎。粤语+普通话转写、AI 反幻觉结构化、人工复核过账、前锋线/基线/S 曲线。">
+<style>
+/* ============================================================
+   SiteTalk 产品介绍 — 工程蓝图（Engineering Blueprint）主题
+   品牌北极星「工程蓝图台」：精确、规整、细线框、专业可信
+   零外部依赖：全部字体使用系统内置，离线可开
+   ============================================================ */
+:root{
+  --bp-deep:#0A2C4C;        /* 晒图纸深蓝 */
+  --bp-mid:#123E66;
+  --bp-hi:#1B5586;
+  --ink:#16283B;            /* 纸面墨色 */
+  --ink-2:#4A627D;
+  --ink-3:#7C90A6;
+  --paper:#F6F8FB;          /* 制图纸 */
+  --panel:#FFFFFF;
+  --line-cool:#C9D5E2;      /* 冷灰蓝细线 */
+  --line-strong:#9FB2C6;
+  --brand:#009EF7;          /* 主行动色（品牌拍板） */
+  --brand-deep:#0077C8;
+  --amber:#F5A623;          /* 工地标记琥珀 */
+  --amber-deep:#D98A00;
+  --font-body:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-fs:"FangSong","STFangsong","FangSong_GB2312",serif;          /* 仿宋：图纸注记体 */
+  --font-mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  --frame-w:1120px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(0,158,247,.25)}
+
+/* ---------- 图框：整页外框（工程图纸边框 + 裁切角标） ---------- */
+.sheet{
+  max-width:calc(var(--frame-w) + 56px);
+  margin:0 auto;
+  padding:14px;
+}
+.frame{
+  border:2.5px solid var(--bp-mid);
+  outline:1px solid var(--line-strong);
+  outline-offset:4px;
+  position:relative;
+  background:var(--paper);
+}
+/* 角标 */
+.frame::before,.frame::after,
+.frame .corner-b::before,.frame .corner-b::after{
+  content:"";position:absolute;width:14px;height:14px;pointer-events:none;
+}
+.frame::before{top:-9px;left:-9px;border-top:2px solid var(--bp-mid);border-left:2px solid var(--bp-mid)}
+.frame::after{top:-9px;right:-9px;border-top:2px solid var(--bp-mid);border-right:2px solid var(--bp-mid)}
+.frame .corner-b::before{bottom:-9px;left:-9px;border-bottom:2px solid var(--bp-mid);border-left:2px solid var(--bp-mid)}
+.frame .corner-b::after{bottom:-9px;right:-9px;border-bottom:2px solid var(--bp-mid);border-right:2px solid var(--bp-mid)}
+
+/* ---------- 坐标刻度尺（图纸分区编号） ---------- */
+.ruler{
+  display:flex;
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:.12em;
+  color:var(--ink-3);
+  border-bottom:1px solid var(--line-cool);
+  user-select:none;
+}
+.ruler.bottom{border-bottom:none;border-top:1px solid var(--line-cool)}
+.ruler span{flex:1;text-align:center;padding:5px 0 4px;position:relative}
+.ruler span::after{
+  content:"";position:absolute;left:50%;bottom:0;width:1px;height:5px;background:var(--line-strong);
+}
+.ruler.bottom span::after{bottom:auto;top:0}
+
+/* ---------- 深蓝蓝图区（Hero / 定位 / 图签） ---------- */
+.blueprint{
+  background:
+    radial-gradient(1100px 700px at 72% -8%, var(--bp-hi) 0%, var(--bp-mid) 46%, var(--bp-deep) 100%);
+  color:#F2F7FC;
+  position:relative;
+}
+/* 晒图纸网格 */
+.blueprint::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:96px 96px,96px 96px,24px 24px,24px 24px;
+}
+.blueprint>*{position:relative;z-index:1}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding:26px 44px 0;
+  gap:16px;flex-wrap:wrap;
+}
+.logo{font-size:20px;font-weight:700;letter-spacing:.04em;color:#fff}
+.logo b{color:var(--brand)}
+.logo .no{
+  font-family:var(--font-mono);font-size:11px;font-weight:400;
+  color:rgba(242,247,252,.62);margin-left:12px;letter-spacing:.16em;
+}
+.topbar .rev{font-family:var(--font-fs);font-size:13px;color:rgba(242,247,252,.66);letter-spacing:.2em}
+
+/* ---------- Hero ---------- */
+.hero{
+  display:grid;
+  grid-template-columns:1.06fr .94fr;
+  gap:40px;
+  padding:52px 44px 64px;
+  align-items:center;
+}
+.eyebrow{
+  font-family:var(--font-fs);
+  font-size:14px;letter-spacing:.34em;
+  color:rgba(242,247,252,.72);
+  display:flex;align-items:center;gap:14px;
+}
+.eyebrow::before{content:"";width:34px;height:1px;background:var(--amber);flex:none}
+h1{
+  font-size:clamp(30px,4.6vw,52px);
+  line-height:1.28;
+  font-weight:800;
+  color:#fff;
+  margin:18px 0 20px;
+  letter-spacing:.01em;
+}
+h1 em{
+  font-style:normal;color:var(--amber);
+  background:linear-gradient(transparent 78%, rgba(245,166,35,.32) 0);
+}
+.hero .lede{
+  font-size:15.5px;color:rgba(242,247,252,.86);max-width:34em;
+}
+.hero .lede b{color:#fff}
+.cta-row{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.btn{
+  display:inline-block;
+  font-size:14px;font-weight:600;letter-spacing:.06em;
+  padding:11px 26px;
+  text-decoration:none;
+  border:1.5px solid var(--brand);
+  color:#fff;background:var(--brand);
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,158,247,.35);background:var(--brand-deep);border-color:var(--brand-deep)}
+.btn.ghost{background:transparent;border-color:rgba(242,247,252,.55);color:#F2F7FC}
+.btn.ghost:hover{border-color:#fff;background:rgba(255,255,255,.08);box-shadow:none}
+.hero-chips{
+  margin-top:34px;display:flex;flex-wrap:wrap;gap:8px 0;
+  font-family:var(--font-mono);font-size:11.5px;color:rgba(242,247,252,.62);
+}
+.hero-chips i{font-style:normal;padding:0 12px;border-left:1px solid rgba(255,255,255,.22)}
+.hero-chips i:first-child{border-left:none;padding-left:0}
+
+/* Hero 右侧：工牌线稿图 */
+.hero-fig{position:relative;display:flex;justify-content:center}
+.hero-fig svg{width:min(420px,100%);height:auto;display:block}
+.dim-anim{stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.6s .6s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.recdot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){
+  .dim-anim{animation:none;stroke-dashoffset:0}
+  .recdot{animation:none}
+}
+
+/* ---------- 通用浅色版面区 ---------- */
+.section{padding:64px 44px;border-top:1px solid var(--line-cool)}
+.sec-head{margin-bottom:36px}
+.sec-tag{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.3em;
+  color:var(--brand-deep);font-weight:600;
+}
+.sec-title{
+  font-size:clamp(21px,2.6vw,30px);font-weight:800;margin:8px 0 6px;letter-spacing:.01em;
+}
+.sec-sub{font-family:var(--font-fs);font-size:15px;color:var(--ink-2);letter-spacing:.06em}
+.sec-rule{margin-top:16px;height:0;border-top:2.5px solid var(--bp-mid);position:relative}
+.sec-rule::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--line-strong)}
+
+/* ---------- A-01 痛点三卡 ---------- */
+.pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.pain{
+  background:var(--panel);
+  border:1px solid var(--line-cool);
+  padding:24px 22px 20px;
+  position:relative;
+}
+.pain::before{ /* 图纸明细气泡编号 */
+  content:attr(data-no);
+  position:absolute;top:-14px;left:18px;
+  width:28px;height:28px;border-radius:50%;
+  background:var(--paper);
+  border:1.5px solid var(--bp-mid);
+  font-family:var(--font-mono);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;color:var(--bp-mid);
+}
+.pain h3{font-size:16.5px;font-weight:700;margin-bottom:8px}
+.pain h3 small{display:block;font-family:var(--font-fs);font-weight:400;font-size:12.5px;color:var(--ink-3);letter-spacing:.18em;margin-top:2px}
+.pain p{font-size:13.8px;color:var(--ink-2)}
+.pain .hint{
+  margin-top:14px;padding-top:10px;border-top:1px dashed var(--line-cool);
+  font-family:var(--font-fs);font-size:13px;color:var(--amber-deep);letter-spacing:.05em;
+}
+
+/* ---------- A-02 直通管道 ---------- */
+.flow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:step}
+.step{
+  background:var(--panel);border:1px solid var(--line-cool);
+  padding:22px 20px 18px;position:relative;
+}
+.step::before{
+  content:counter(step,decimal-leading-zero);
+  counter-increment:step;
+  position:absolute;top:-13px;left:18px;
+  width:26px;height:26px;border-radius:50%;
+  background:var(--bp-mid);color:#fff;
+  font-family:var(--font-mono);font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.step .k{font-family:var(--font-fs);font-size:12px;letter-spacing:.24em;color:var(--brand-deep)}
+.step h3{font-size:16px;font-weight:700;margin:5px 0 7px}
+.step p{font-size:13.4px;color:var(--ink-2)}
+.step p b{color:var(--ink)}
+.flow-note{
+  margin-top:26px;border:1px dashed var(--amber);background:rgba(245,166,35,.07);
+  padding:16px 20px;display:flex;gap:14px;align-items:flex-start;
+}
+.flow-note .stamp{
+  flex:none;font-family:var(--font-fs);font-size:13px;font-weight:700;letter-spacing:.2em;
+  color:var(--amber-deep);border:1.5px solid var(--amber-deep);
+  padding:5px 10px 5px 12px;transform:rotate(-3deg);
+}
+.flow-note p{font-size:13.6px;color:var(--ink-2)}
+.flow-note p b{color:var(--ink)}
+.mono{font-family:var(--font-mono);font-size:.92em}
+
+/* ---------- A-03 硬件：图纸标注布局 ---------- */
+.hw-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:start}
+.hw-fig{background:var(--panel);border:1px solid var(--line-cool);padding:26px 18px 12px;text-align:center}
+.hw-fig svg{width:100%;max-width:520px;height:auto}
+.fig-cap{
+  font-family:var(--font-fs);font-size:12.5px;color:var(--ink-3);letter-spacing:.2em;
+  padding:10px 0 6px;border-top:1px solid var(--line-cool);margin-top:14px;
+}
+.spec{border:1px solid var(--line-cool);background:var(--panel)}
+.spec-row{display:grid;grid-template-columns:96px 1fr;border-bottom:1px solid var(--line-cool)}
+.spec-row:last-child{border-bottom:none}
+.spec-row dt{
+  font-family:var(--font-fs);font-size:13px;color:var(--ink-3);letter-spacing:.14em;
+  padding:12px 14px;border-right:1px solid var(--line-cool);background:var(--paper);
+  display:flex;align-items:center;
+}
+.spec-row dd{font-size:13.6px;color:var(--ink);padding:12px 16px}
+.spec-row dd .mono{color:var(--ink-2)}
+.hw-quote{
+  margin-top:18px;font-family:var(--font-fs);font-size:14.5px;color:var(--ink-2);
+  border-left:3px solid var(--amber);padding:4px 0 4px 16px;letter-spacing:.04em;line-height:1.9;
+}
+.hw-quote b{color:var(--ink)}
+
+/* ---------- A-04 排程引擎 ---------- */
+.gantt-wrap{background:var(--panel);border:1px solid var(--line-cool);padding:22px 20px 14px}
+.gantt-wrap svg{width:100%;height:auto;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.chip{
+  font-family:var(--font-fs);font-size:13px;letter-spacing:.12em;
+  border:1px solid var(--line-strong);color:var(--ink-2);
+  padding:6px 14px;background:var(--panel);
+}
+.dual-end{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}
+.end-card{border:1px solid var(--line-cool);background:var(--panel);padding:20px 22px}
+.end-card h4{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:10px}
+.end-card h4::before{content:"";width:8px;height:8px;background:var(--brand);flex:none}
+.end-card p{font-size:13.5px;color:var(--ink-2);margin-top:6px}
+
+/* ---------- A-05 定位对比 ---------- */
+.pos-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:stretch}
+.pos{
+  border:1px solid var(--line-cool);background:var(--panel);
+  padding:24px 22px;position:relative;display:flex;flex-direction:column;
+}
+.pos .who{font-family:var(--font-fs);font-size:12.5px;letter-spacing:.22em;color:var(--ink-3)}
+.pos h3{font-size:17px;font-weight:800;margin:8px 0 10px}
+.pos p{font-size:13.6px;color:var(--ink-2)}
+.pos .gap{
+  margin-top:auto;padding-top:14px;font-family:var(--font-fs);font-size:13px;
+  color:var(--ink-3);letter-spacing:.05em;
+}
+.pos .gap b{color:var(--amber-deep);font-weight:700}
+.pos.ours{
+  border:2px solid var(--bp-mid);
+  outline:1px solid var(--line-strong);outline-offset:3px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F0F6FC 100%);
+}
+.pos.ours .who{color:var(--brand-deep)}
+.pos .tag-ours{
+  position:absolute;top:-12px;right:16px;
+  background:var(--brand);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.2em;
+  padding:3px 12px 3px 14px;
+}
+.stage-note{
+  margin-top:22px;font-family:var(--font-fs);font-size:13.5px;color:var(--ink-2);
+  border-top:1px dashed var(--line-cool);padding-top:12px;letter-spacing:.04em;
+}
+.stage-note b{color:var(--ink)}
+
+/* ---------- 图签（标题栏） ---------- */
+.titleblock{padding:48px 44px 40px}
+.tb{
+  border:1.5px solid rgba(242,247,252,.75);
+  display:grid;
+  grid-template-columns:2.2fr 1fr 1fr;
+  background:rgba(255,255,255,.03);
+}
+.tb>div{border:1px solid rgba(242,247,252,.35);padding:12px 18px}
+.tb .k{font-family:var(--font-fs);font-size:11px;letter-spacing:.3em;color:rgba(242,247,252,.55);display:block;margin-bottom:3px}
+.tb .v{font-family:var(--font-mono);font-size:13px;color:#F2F7FC;letter-spacing:.05em}
+.tb .name .v{font-family:var(--font-body);font-size:19px;font-weight:800;letter-spacing:.04em}
+.tb .name .v b{color:var(--brand)}
+.tb .wide{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.tb .wide p{font-family:var(--font-fs);font-size:13px;color:rgba(242,247,252,.72);letter-spacing:.08em}
+.tb .wide .sig{font-family:var(--font-mono);font-size:11px;color:rgba(242,247,252,.45);letter-spacing:.14em}
+
+/* ---------- 滚动显现 ---------- */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+.hero>*{animation:rise .8s ease backwards}
+.hero>.d2{animation-delay:.15s}.hero>.d3{animation-delay:.3s}.hero>.d4{animation-delay:.45s}.hero>.d5{animation-delay:.6s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero>*{animation:none}}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;padding:44px 28px 56px}
+  .hero-fig{order:-1}
+  .hero-fig svg{width:min(340px,86%)}
+  .topbar{padding:22px 28px 0}
+  .section{padding:52px 28px}
+  .pain-grid,.flow-grid,.pos-grid{grid-template-columns:1fr 1fr}
+  .hw-grid{grid-template-columns:1fr}
+  .titleblock{padding:40px 28px 32px}
+}
+@media (max-width:640px){
+  .pain-grid,.flow-grid,.pos-grid,.dual-end{grid-template-columns:1fr}
+  .ruler{display:none}
+  .tb{grid-template-columns:1fr 1fr}
+  .tb .name{grid-column:1/-1}
+  .hero-chips i{border-left:none;padding:0 12px 0 0}
+  h1 br{display:none}
+}
+a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="frame">
+    <span class="corner-b"></span>
+
+    <div class="ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+
+    <!-- ================= HERO（深蓝晒图纸） ================= -->
+    <header class="blueprint">
+      <div class="topbar">
+        <div class="logo">Site<b>Talk</b><span class="no">ST-INTRO-2026-01</span></div>
+        <div class="rev">产品说明 · REV R1 · 2026-12</div>
+      </div>
+
+      <div class="hero">
+        <div class="d1">
+          <p class="eyebrow">机电分包 · 可穿戴语音工牌系统</p>
+          <h1>工人说得出来的进度，<br><em>直接进计划</em>。</h1>
+          <p class="lede">SiteTalk 把工牌说的每一句话，变成<b>结构化施工日志</b>，再直通<b>排程引擎</b>——粤语、普通话照收，AI 只整理不脑补，人工复核后过账。周例会当场拿出可信的「计划 vs 实际」。</p>
+          <div class="cta-row">
+            <a class="btn" href="#flow">先看工作流程</a>
+            <a class="btn ghost" href="#hardware">设备与规格</a>
+          </div>
+          <div class="hero-chips" aria-label="核心能力">
+            <i>粤语+普通话 ASR</i><i>AI 反幻觉结构化</i><i>人工复核过账</i><i>前锋线 · 基线 · S曲线</i><i>PDF/Excel 导出</i>
+          </div>
+        </div>
+
+        <!-- 工牌线稿（工程制图风） -->
+        <div class="hero-fig d5" aria-hidden="true">
+          <svg viewBox="0 0 540 600" role="img" aria-label="SiteTalk 语音工牌线稿图">
+            <defs>
+              <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8" fill="none" stroke="#F5A623" stroke-width="1.2"/>
+              </marker>
+            </defs>
+            <g stroke="rgba(255,255,255,.85)" fill="none" stroke-width="1.6">
+              <!-- 机身 -->
+              <rect x="160" y="90" width="240" height="400" rx="18"/>
+              <rect x="172" y="102" width="216" height="376" rx="12" stroke-opacity=".35" stroke-width="1"/>
+              <!-- 屏幕 -->
+              <rect x="186" y="126" width="188" height="316" rx="4" stroke-width="1.4"/>
+            </g>
+            <!-- 屏幕 UI：状态栏 -->
+            <g font-family="Consolas,monospace" fill="rgba(255,255,255,.9)" font-size="11">
+              <text x="196" y="146">WiFi</text>
+              <text x="238" y="146">4G</text>
+              <text x="330" y="146">14:32</text>
+            </g>
+            <g stroke="rgba(255,255,255,.75)" fill="none" stroke-width="1.2">
+              <path d="M272 143 a5 5 0 0 1 8 0"/>
+              <rect x="356" y="137" width="12" height="7" rx="1.5"/>
+              <rect x="368.5" y="139" width="2" height="3" fill="rgba(255,255,255,.75)" stroke="none"/>
+            </g>
+            <!-- 模式章 -->
+            <g stroke="#F5A623" fill="none" stroke-width="1.2">
+              <rect x="246" y="156" width="68" height="22" rx="3"/>
+            </g>
+            <text x="280" y="171" font-family="FangSong,serif" font-size="12" fill="#F5A623" text-anchor="middle" letter-spacing="4">记录模式</text>
+            <!-- 录音态 -->
+            <circle class="recdot" cx="280" cy="228" r="9" fill="#F5A623"/>
+            <text x="280" y="262" font-family="Consolas,monospace" font-size="13" fill="rgba(255,255,255,.92)" text-anchor="middle" letter-spacing="3">REC</text>
+            <text x="280" y="292" font-family="Consolas,monospace" font-size="26" fill="#fff" text-anchor="middle" letter-spacing="2">00:03:42</text>
+            <!-- 声波 -->
+            <g stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-linecap="round">
+              <line x1="216" y1="322" x2="216" y2="336"/>
+              <line x1="226" y1="314" x2="226" y2="344"/>
+              <line x1="236" y1="320" x2="236" y2="338"/>
+              <line x1="246" y1="308" x2="246" y2="350"/>
+              <line x1="256" y1="318" x2="256" y2="340"/>
+              <line x1="266" y1="310" x2="266" y2="348"/>
+              <line x1="276" y1="304" x2="276" y2="354"/>
+              <line x1="286" y1="314" x2="286" y2="344"/>
+              <line x1="296" y1="320" x2="296" y2="338"/>
+              <line x1="306" y1="312" x2="306" y2="346"/>
+              <line x1="316" y1="322" x2="316" y2="336"/>
+              <line x1="326" y1="318" x2="326" y2="340"/>
+              <line x1="336" y1="326" x2="336" y2="332"/>
+            </g>
+            <!-- 提示栏 -->
+            <line x1="196" y1="398" x2="364" y2="398" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+            <text x="280" y="422" font-family="FangSong,serif" font-size="12.5" fill="rgba(255,255,255,.72)" text-anchor="middle" letter-spacing="2">按住说话 · 松手上传</text>
+            <!-- 按键：录音键 / 拨轮 / 麦克风 / 扬声器 -->
+            <g stroke="rgba(255,255,255,.8)" fill="none" stroke-width="1.4">
+              <circle cx="352" cy="114" r="5"/>
+              <circle cx="208" cy="114" r="4" stroke-opacity=".7"/>
+              <circle cx="300" cy="114" r="9"/>
+              <path d="M296 114 h8 M300 110 v8" stroke-opacity=".8" stroke-width="1"/>
+              <g stroke-opacity=".7" stroke-width="1.2">
+                <line x1="242" y1="466" x2="242" y2="474"/>
+                <line x1="254" y1="466" x2="254" y2="474"/>
+                <line x1="266" y1="466" x2="266" y2="474"/>
+                <line x1="278" y1="466" x2="278" y2="474"/>
+                <line x1="290" y1="466" x2="290" y2="474"/>
+                <line x1="302" y1="466" x2="302" y2="474"/>
+              </g>
+            </g>
+            <!-- 尺寸标注：宽 -->
+            <g stroke="#F5A623" fill="none" stroke-width="1">
+              <line x1="160" y1="506" x2="160" y2="522"/>
+              <line x1="400" y1="506" x2="400" y2="522"/>
+              <line class="dim-anim" x1="160" y1="514" x2="400" y2="514" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            </g>
+            <text x="280" y="540" font-family="Consolas,monospace" font-size="11.5" fill="#F5A623" text-anchor="middle" letter-spacing="2">480 × 800 px · 3.97&quot; E-Ink</text>
+            <!-- 尺寸标注：高 -->
+            <g stroke="#F5A623" fill="none" stroke-width="1">
+              <line x1="416" y1="90" x2="432" y2="90"/>
+              <line x1="416" y1="490" x2="432" y2="490"/>
+              <line x1="424" y1="90" x2="424" y2="490" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            </g>
+            <text x="448" y="296" font-family="Consolas,monospace" font-size="11.5" fill="#F5A623" text-anchor="middle" letter-spacing="2" transform="rotate(90 448 296)">POCKET SIZE</text>
+            <!-- 引出线标注 -->
+            <g stroke="rgba(255,255,255,.5)" stroke-width="1" fill="none">
+              <circle cx="352" cy="114" r="1.8" fill="#F5A623" stroke="none"/>
+              <line x1="352" y1="114" x2="470" y2="78"/>
+              <circle cx="300" cy="114" r="1.8" fill="#F5A623" stroke="none"/>
+              <line x1="300" y1="114" x2="118" y2="70"/>
+              <circle cx="208" cy="114" r="1.8" fill="#F5A623" stroke="none"/>
+              <line x1="208" y1="114" x2="112" y2="140"/>
+              <circle cx="272" cy="470" r="1.8" fill="#F5A623" stroke="none"/>
+              <line x1="272" y1="470" x2="118" y2="508"/>
+            </g>
+            <g font-family="FangSong,serif" font-size="12.5" fill="rgba(255,255,255,.85)">
+              <text x="472" y="74">录音键</text>
+              <text x="46" y="66">拨轮 · 翻页/确认</text>
+              <text x="46" y="136">麦克风</text>
+              <text x="46" y="524">扬声器 · 语音播报</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= A-01 现场之困 ================= -->
+    <section class="section" id="pain">
+      <div class="sec-head reveal">
+        <span class="sec-tag">SHEET A-01 · 现场之困</span>
+        <h2 class="sec-title">工地的进度，说得出、写不下、对不上</h2>
+        <p class="sec-sub">机电安装现场的真实三连——问题不在人，在没有一条「说 → 账 → 计划」的通道。</p>
+        <div class="sec-rule"></div>
+      </div>
+      <div class="pain-grid">
+        <div class="pain reveal" data-no="01">
+          <h3>说得出，写不下<small>口头汇报 · 完不成立交</small></h3>
+          <p>安全帽加手套，没人腾得出手打字。口头汇报说完就散，等收工再补，部位、数量早已经走样。</p>
+          <div class="hint">靠自觉补录，账上永远少一块。</div>
+        </div>
+        <div class="pain reveal" data-no="02">
+          <h3>写下了，对不上<small>汇报与计划 · 两张皮</small></h3>
+          <p>汇报是口语，计划是横道图，中间隔着一个人肉翻译。偏差总要等到周例会才被看见，看见时已经晚了。</p>
+          <div class="hint">计划改不动，因为现场进不来。</div>
+        </div>
+        <div class="pain reveal" data-no="03">
+          <h3>对上了，拿不出<small>例会材料 · 手工拼表</small></h3>
+          <p>周例会要可打印的「计划 vs 实际」材料。靠人从聊天记录和表格里拼，费人费时，数字还不敢信。</p>
+          <div class="hint">材料可信度低，例会变成对账会。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= A-02 直通管道 ================= -->
+    <section class="section" id="flow">
+      <div class="sec-head reveal">
+        <span class="sec-tag">SHEET A-02 · 工作流程</span>
+        <h2 class="sec-title">从一句话到一笔账，中间不落纸</h2>
+        <p class="sec-sub">语音采集到排程引擎的直通管道：六道工序，全程可审、可查、可撤销。</p>
+        <div class="sec-rule"></div>
+      </div>
+      <div class="flow-grid">
+        <div class="step reveal">
+          <span class="k">现场 · 一键</span>
+          <h3>① 按住即录</h3>
+          <p>工牌按住说话、松手上传。普通话、粤语混着说都行——安全帽下不用掏手机，<b>16 kHz 专为企业语音识别采集</b>。</p>
+        </div>
+        <div class="step reveal">
+          <span class="k">传输 · 双链路</span>
+          <h3>② 实时上云</h3>
+          <p>WiFi 优先、<b>4G（LTE Cat-1）兜底</b>；工地断网自动缓存，恢复后补发，USB 直传作最后兜底。工人只管说话，链路的事设备自己扛。</p>
+        </div>
+        <div class="step reveal">
+          <span class="k">云端 · 转写</span>
+          <h3>③ 语音转文字</h3>
+          <p><b>科大讯飞 ASR</b>，针对粤语 + 普通话优化。工地噪声里的短句、术语、口语，转写成可检索的文字底稿。</p>
+        </div>
+        <div class="step reveal">
+          <span class="k">云端 · 结构化</span>
+          <h3>④ AI 整理成日志</h3>
+          <p>大模型把口语整理成工单级日志：<b>部位、工种、完成量、问题</b>各归各位。反幻觉约束写死在提示词里——<b>不确定一律留空</b>。</p>
+        </div>
+        <div class="step reveal">
+          <span class="k">管理端 · 过账</span>
+          <h3>⑤ 人工复核</h3>
+          <p>拿不准的日志标记「<b>待复核</b>」，必经人工审核。<span class="mono">Draft → Reviewed → Published</span> 单向流，过账不可逆，改错有撤销与基线快照兜底。</p>
+        </div>
+        <div class="step reveal">
+          <span class="k">排程引擎 · 落图</span>
+          <h3>⑥ 直进计划</h3>
+          <p>审过的日志直通排程引擎：横道图、前锋线、S 曲线当场更新。期间报告、横道图 PDF、资源统计<b>一键导出，例会直接用</b>。</p>
+        </div>
+      </div>
+      <div class="flow-note reveal">
+        <span class="stamp">AI 不猜</span>
+        <p><b>反幻觉是硬约束，不是宣传语。</b>提示词层面明确「DO NOT GUESS」：模型拿不准的字段一律留空、打上「待复核」标记，宁可缺一格，不许编一个。所有进入正式账本的日志，都过了人这一关。</p>
+      </div>
+    </section>
+
+    <!-- ================= A-03 工牌硬件 ================= -->
+    <section class="section" id="hardware">
+      <div class="sec-head reveal">
+        <span class="sec-tag">SHEET A-03 · 工牌硬件</span>
+        <h2 class="sec-title">一块阳光下可读的屏，一只戴手套也按得到的键</h2>
+        <p class="sec-sub">为工地而不是为办公室设计的交互：少按键、大屏幕、常显状态、弱网不丢数据。</p>
+        <div class="sec-rule"></div>
+      </div>
+      <div class="hw-grid">
+        <div class="hw-fig reveal">
+          <svg viewBox="0 0 560 420" role="img" aria-label="工牌硬件标注图——正面界面与硬件组成">
+            <defs>
+              <marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8" fill="none" stroke="#9FB2C6" stroke-width="1.2"/>
+              </marker>
+            </defs>
+            <g stroke="#16283B" fill="none" stroke-width="1.5">
+              <rect x="185" y="20" width="190" height="330" rx="16"/>
+              <rect x="199" y="46" width="162" height="266" rx="3" stroke-width="1.3"/>
+            </g>
+            <!-- 屏幕内容：问答复盘示例 -->
+            <g font-family="Consolas,monospace" fill="#4A627D" font-size="10">
+              <text x="209" y="66">WiFi</text><text x="247" y="66">4G</text><text x="318" y="66">09:15</text>
+            </g>
+            <g stroke="#4A627D" fill="none" stroke-width="1">
+              <rect x="283" y="74" width="60" height="19" rx="2.5" stroke="#D98A00"/>
+            </g>
+            <text x="313" y="87.5" font-family="FangSong,serif" font-size="11" fill="#D98A00" text-anchor="middle" letter-spacing="3">问答模式</text>
+            <text x="209" y="122" font-family="FangSong,serif" font-size="12.5" fill="#16283B" letter-spacing="1">问：L2 风管今天装到哪了？</text>
+            <line x1="209" y1="134" x2="351" y2="134" stroke="#C9D5E2" stroke-width="1"/>
+            <text x="209" y="156" font-family="FangSong,serif" font-size="12" fill="#4A627D">答：今日完成 3~5 轴吊装，</text>
+            <text x="209" y="176" font-family="FangSong,serif" font-size="12" fill="#4A627D">支架 12 套，明日反馈保温。</text>
+            <text x="209" y="206" font-family="FangSong,serif" font-size="11" fill="#7C90A6" letter-spacing="1">—— 摘自知识库 · 已同步录音回放</text>
+            <!-- 问答条 -->
+            <g stroke="#C9D5E2" stroke-width="1" fill="none">
+              <rect x="209" y="232" width="142" height="26" rx="13"/>
+            </g>
+            <circle cx="226" cy="245" r="7" fill="#009EF7"/>
+            <text x="245" y="249" font-family="FangSong,serif" font-size="11.5" fill="#4A627D">正在播报答案 ▸▸</text>
+            <!-- 底部提示 -->
+            <text x="280" y="292" font-family="FangSong,serif" font-size="11" fill="#7C90A6" text-anchor="middle" letter-spacing="2">BOOT 短击切换 记录 / 问答</text>
+            <!-- 按键细节 -->
+            <g stroke="#16283B" fill="none" stroke-width="1.3">
+              <circle cx="337" cy="33" r="4.5"/>
+              <circle cx="298" cy="33" r="8"/>
+              <path d="M294 33 h8 M298 29 v8" stroke-width="1"/>
+            </g>
+            <!-- 标注引出线 -->
+            <g stroke="#9FB2C6" stroke-width="1" fill="none">
+              <circle cx="337" cy="33" r="1.6" fill="#D98A00" stroke="none"/>
+              <line x1="337" y1="33" x2="432" y2="20"/>
+              <circle cx="375" cy="180" r="1.6" fill="#D98A00" stroke="none"/>
+              <line x1="375" y1="180" x2="452" y2="180"/>
+              <circle cx="226" cy="245" r="1.6" fill="#009EF7" stroke="none"/>
+              <line x1="226" y1="245" x2="118" y2="245"/>
+              <circle cx="280" cy="350" r="1.6" fill="#D98A00" stroke="none"/>
+              <line x1="280" y1="350" x2="400" y2="384"/>
+            </g>
+            <g font-family="FangSong,serif" font-size="12" fill="#4A627D">
+              <text x="436" y="24">录音键 · 按住说话</text>
+              <text x="456" y="184">3.97″ 墨水屏 480×800</text>
+              <text x="30" y="249">扬声器 · TTS 播报</text>
+              <text x="404" y="392">拨轮 + BOOT · 戴手套可操作</text>
+            </g>
+            <!-- 尺寸线 -->
+            <g stroke="#9FB2C6" fill="none" stroke-width="1">
+              <line x1="185" y1="366" x2="185" y2="378"/>
+              <line x1="375" y1="366" x2="375" y2="378"/>
+              <line x1="185" y1="372" x2="375" y2="372" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+            </g>
+            <text x="280" y="394" font-family="Consolas,monospace" font-size="10.5" fill="#7C90A6" text-anchor="middle" letter-spacing="2">FIG 3-1 · DEVICE FRONT · SCALE N/A</text>
+          </svg>
+          <div class="fig-cap">图 3-1 · 工牌正面 · 问答模式示意（屏幕内容为示例）</div>
+        </div>
+        <div>
+          <dl class="spec reveal">
+            <div class="spec-row"><dt>主控</dt><dd>ESP32-S3 <span class="mono">/ 双核 240MHz</span></dd></div>
+            <div class="spec-row"><dt>显示</dt><dd>3.97″ 电子墨水屏 <span class="mono">480×800</span>，阳光下可读，息屏零功耗</dd></div>
+            <div class="spec-row"><dt>通信</dt><dd>WiFi 优先 · <b>4G LTE Cat-1</b> 兜底，断网自动缓存补发</dd></div>
+            <div class="spec-row"><dt>音频</dt><dd>数字麦克风采集 <span class="mono">16kHz/16bit</span> · 内置扬声器语音播报</dd></div>
+            <div class="spec-row"><dt>交互</dt><dd>一键录音 · 拨轮翻页选择 · BOOT 切换记录/问答模式</dd></div>
+            <div class="spec-row"><dt>语音问答</dt><dd>对着工牌提问（部位进度、工艺要点），答案<b>语音播报</b>，摘自项目知识库</dd></div>
+            <div class="spec-row"><dt>弱网兜底</dt><dd>离线队列自动补发 · <b>USB 直传</b>最后防线，录音不丢</dd></div>
+            <div class="spec-row"><dt>云端</dt><dd>Azure（eastasia）· 接口 JWT 鉴权 · 录音/日志全链路留痕</dd></div>
+          </dl>
+          <p class="hw-quote reveal">墨水屏只在刷新时耗电，<b>最后一条状态常显在屏上</b>——摘下安全帽瞄一眼，就知道录没录上、传没传出去。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= A-04 排程引擎 ================= -->
+    <section class="section" id="engine">
+      <div class="sec-head reveal">
+        <span class="sec-tag">SHEET A-04 · 排程引擎</span>
+        <h2 class="sec-title">术语与老计划员同语言，例会材料一键出</h2>
+        <p class="sec-sub">前置网络、正排倒排、基线偏差、前锋线、计划体检——计划员熟悉的每一件，都在。</p>
+        <div class="sec-rule"></div>
+      </div>
+      <div class="gantt-wrap reveal">
+        <svg viewBox="0 0 720 330" role="img" aria-label="横道图示例：计划横道与实际横道双条对比，前锋线标示今日">
+          <g font-family="Consolas,monospace" font-size="10" fill="#7C90A6">
+            <text x="118" y="20">W1</text><text x="212" y="20">W2</text><text x="306" y="20">W3</text><text x="400" y="20">W4</text><text x="494" y="20">W5</text><text x="588" y="20">W6</text>
+          </g>
+          <g stroke="#E4EAF1" stroke-width="1">
+            <line x1="122" y1="28" x2="122" y2="270"/><line x1="216" y1="28" x2="216" y2="270"/>
+            <line x1="310" y1="28" x2="310" y2="270"/><line x1="404" y1="28" x2="404" y2="270"/>
+            <line x1="498" y1="28" x2="498" y2="270"/><line x1="592" y1="28" x2="592" y2="270"/>
+          </g>
+          <g stroke="#F5A623" stroke-width="1.4" stroke-dasharray="5 4">
+            <line x1="470" y1="28" x2="470" y2="286"/>
+          </g>
+          <text x="470" y="302" font-family="FangSong,serif" font-size="11" fill="#D98A00" text-anchor="middle" letter-spacing="2">前锋线 · 今日</text>
+          <!-- 行 -->
+          <g font-family="FangSong,serif" font-size="12" fill="#16283B">
+            <text x="16" y="55">L2 风管安装</text>
+            <text x="16" y="99">桥架敷设 L1</text>
+            <text x="16" y="143">给水管试压</text>
+            <text x="16" y="187">机组吊装就位</text>
+            <text x="16" y="231">单机试运转</text>
+          </g>
+          <g font-family="Consolas,monospace" font-size="9.5" fill="#7C90A6">
+            <text x="648" y="55">总时差 0d</text>
+            <text x="648" y="143">总时差 2d</text>
+          </g>
+          <!-- 计划条（细框）+ 实际条（实心） -->
+          <g stroke="#0077C8" stroke-width="1.4" fill="none">
+            <rect x="122" y="42" width="248" height="16"/>
+            <rect x="170" y="86" width="240" height="16"/>
+            <rect x="216" y="130" width="188" height="16"/>
+            <rect x="310" y="174" width="190" height="16"/>
+            <rect x="404" y="218" width="184" height="16"/>
+          </g>
+          <g fill="#123E66">
+            <rect x="122" y="45.5" width="348" height="9" rx="1"/>
+            <rect x="170" y="89.5" width="296" height="9" rx="1"/>
+            <rect x="216" y="133.5" width="250" height="9" rx="1"/>
+            <rect x="310" y="177.5" width="156" height="9" rx="1"/>
+            <rect x="452" y="221.5" width="8" height="9" rx="1"/>
+          </g>
+          <!-- 关键工作标记 -->
+          <g stroke="#D98A00" stroke-width="1.4" fill="none">
+            <rect x="122" y="42" width="248" height="16"/>
+          </g>
+          <text x="376" y="38" font-family="FangSong,serif" font-size="10.5" fill="#D98A00" letter-spacing="2">关键</text>
+          <!-- 图例 -->
+          <g font-family="FangSong,serif" font-size="11.5" fill="#4A627D">
+            <rect x="122" y="314" width="18" height="9" fill="none" stroke="#0077C8" stroke-width="1.3"/>
+            <text x="146" y="323">计划横道</text>
+            <rect x="216" y="314" width="18" height="9" fill="#123E66"/>
+            <text x="240" y="323">实际横道</text>
+            <line x1="310" y1="318" x2="334" y2="318" stroke="#F5A623" stroke-width="1.4" stroke-dasharray="5 4"/>
+            <text x="340" y="323">前锋线</text>
+            <rect x="404" y="314" width="18" height="9" fill="none" stroke="#D98A00" stroke-width="1.3"/>
+            <text x="428" y="323">关键工作</text>
+            <text x="620" y="323" font-family="Consolas,monospace" font-size="9.5" fill="#7C90A6" letter-spacing="1">FIG 4-1 · 示意数据</text>
+          </g>
+        </svg>
+      </div>
+      <div class="chips reveal">
+        <span class="chip">前置网络</span><span class="chip">正排 / 倒排</span><span class="chip">基线与偏差</span><span class="chip">前锋线</span><span class="chip">总时差 · 关键线路</span><span class="chip">计划体检</span><span class="chip">S 曲线</span><span class="chip">资源统计</span><span class="chip">网络图 / 斜线图</span><span class="chip">期间报告</span><span class="chip">横道图 PDF · Excel 导出</span>
+      </div>
+      <div class="dual-end">
+        <div class="end-card reveal">
+          <h4>管理端 · 桌面浏览器</h4>
+          <p>给分包老板、项目经理、施工员：审日志、盯偏差、排计划、出例会材料。720p 笔记本一屏干完，界面术语与主流进度工具一致，老计划员零上手。</p>
+        </div>
+        <div class="end-card reveal">
+          <h4>工人端 · 网页</h4>
+          <p>给佩戴工牌的工人：查自己说过的每一条日志、录音回放、导出个人记录。说了什么、账上记了什么，工人自己也看得见。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= A-05 定位 ================= -->
+    <section class="section" id="why">
+      <div class="sec-head reveal">
+        <span class="sec-tag">SHEET A-05 · 定位</span>
+        <h2 class="sec-title">语音与计划，两端都做齐</h2>
+        <p class="sec-sub">市面上的工具要么只有转写、要么只有排程——中间那段「口语 → 计划」的路，SiteTalk 修通了。</p>
+        <div class="sec-rule"></div>
+      </div>
+      <div class="pos-grid">
+        <div class="pos reveal">
+          <span class="who">常见方案 A</span>
+          <h3>只做语音转写的工具</h3>
+          <p>录音能变成文字，会议纪要记得再好，文字也进不了横道图。日志还是日志，计划还是计划，中间还得有人搬。</p>
+          <div class="gap">缺的一段：<b>结构化日志 → 排程引擎</b></div>
+        </div>
+        <div class="pos reveal">
+          <span class="who">常见方案 B</span>
+          <h3>只做排程的软件</h3>
+          <p>计划功能再全，现场数据仍靠人手工填。改计划快，知现场慢——计划越漂亮，和现场的时差越大。</p>
+          <div class="gap">缺的一段：<b>现场语音 → 结构化数据</b></div>
+        </div>
+        <div class="pos ours reveal">
+          <span class="tag-ours">本产品</span>
+          <span class="who">SiteTalk</span>
+          <h3>一条直通管道</h3>
+          <p>工牌语音 → 云端转写 → AI 结构化 → 人工复核 → 排程引擎，全链路一个系统闭环。工人说得出来的进度，当天就落在计划上。</p>
+          <div class="gap">两端都做齐，<b>中间不落纸</b>。</div>
+        </div>
+      </div>
+      <p class="stage-note reveal"><b>诚实说明：</b>SiteTalk 正处于原型验证阶段（小规模设备试点），不虚构客户与数据——上面写的每一条能力，都已在真实项目上跑通，欢迎到演示环境逐项核验。</p>
+    </section>
+
+    <!-- ================= 图签（标题栏） ================= -->
+    <footer class="blueprint">
+      <div class="titleblock">
+        <div class="tb">
+          <div class="name">
+            <span class="k">图名 · TITLE</span>
+            <span class="v">Site<b>Talk</b> 产品介绍 —— 施工语音日志 × 排程引擎</span>
+          </div>
+          <div>
+            <span class="k">图号 · DWG NO.</span>
+            <span class="v">ST-INTRO-2026-01</span>
+          </div>
+          <div>
+            <span class="k">版本 · REV</span>
+            <span class="v">R1</span>
+          </div>
+          <div>
+            <span class="k">日期 · DATE</span>
+            <span class="v">2026-12-08</span>
+          </div>
+          <div>
+            <span class="k">比例 · SCALE</span>
+            <span class="v">N/A</span>
+          </div>
+          <div class="wide">
+            <p>原型验证阶段 · 欢迎机电（MEP）分包试点合作</p>
+            <span class="sig">© 2026 SiteTalk · AZURE EASTASIA · JWT SECURED</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div class="ruler bottom" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  </div>
+</div>
+
+<script>
+// 滚动显现（IntersectionObserver，逐个进入视口时浮现）
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}
+    });
+  },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  els.forEach(function(e){io.observe(e)});
+})();
+</script>
+</body>
+</html>
